@@ -1,0 +1,26 @@
+{
+  "movement_type": "standing_posture",
+  "frame_count": 60,
+  "duration_sec_est": 2.0,
+  "fps": 30.0,
+  "general": {
+    "average_landmark_visibility": {
+      "name": "average_landmark_visibility",
+      "value": 0.88,
+      "unit": "score",
+      "description": "Mean MediaPipe visibility score across detected landmarks.",
+      "limitations": "Fixture",
+      "confidence": 0.88
+    }
+  },
+  "specific": {
+    "posture_trunk_lean_proxy_deg": {
+      "name": "posture_trunk_lean_proxy_deg",
+      "value": 6.5,
+      "unit": "deg",
+      "description": "Shoulder vs hip midline inclination in image plane.",
+      "limitations": "Fixture",
+      "confidence": 0.4
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Home — AI Movement Coach{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">Video-based biomechanics</p>
+  <h1 class="hero-title">AI Movement Coach</h1>
+  <p class="hero-sub">
+    Upload short movement clips. We extract pose landmarks, assess capture quality, and deliver
+    cautious coach-style or research-style feedback — grounded in what the camera can see.
+  </p>
+  <div class="hero-actions">
+    <a href="/upload" class="btn btn-primary">Upload session</a>
+    <a href="/progress" class="btn btn-secondary">View progress</a>
+  </div>
+</section>
+
+<section class="section">
+  <h2 class="section-title">How it works</h2>
+  <div class="grid-3">
+    <article class="card card-feature">
+      <div class="card-icon card-icon-coach"></div>
+      <h3>Coach mode</h3>
+      <p>Plain-language cues, what to watch next session, and explicit uncertainty — no diagnosis.</p>
+    </article>
+    <article class="card card-feature">
+      <div class="card-icon card-icon-research"></div>
+      <h3>Research mode</h3>
+      <p>Structured interpretation of metrics, asymmetry notes, and suggestions for better data next time.</p>
+    </article>
+    <article class="card card-feature">
+      <div class="card-icon card-icon-compare"></div>
+      <h3>Session comparison</h3>
+      <p>Track quality and key proxies over time when you repeat the same movement type.</p>
+    </article>
+  </div>
+</section>
+{% endblock %}

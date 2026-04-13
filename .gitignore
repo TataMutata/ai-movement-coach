@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+tests/_e2e_verify.db
+tests/_smoke_video.mp4
+.env
+movement_coach.db
+media/
+outputs/
+*.mp4
+*.mov
+.DS_Store

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}AI Movement Coach{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/styles.css" />
+    {% block head_extra %}{% endblock %}
+  </head>
+  <body>
+    <div class="page-bg"></div>
+    <header class="nav">
+      <div class="nav-inner">
+        <a href="/" class="brand">
+          <span class="brand-mark"></span>
+          <span class="brand-text">AI Movement Coach</span>
+        </a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="/" class="{% if active == 'home' %}active{% endif %}">Home</a>
+          <a href="/upload" class="{% if active == 'upload' %}active{% endif %}">Upload</a>
+          <a href="/progress" class="{% if active == 'progress' %}active{% endif %}">Progress</a>
+          <a href="/docs" class="nav-docs" target="_blank" rel="noopener">API docs</a>
+        </nav>
+      </div>
+    </header>
+
+    <div class="disclaimer-bar" role="note">
+      Movement analysis and coaching support only — not medical advice, diagnosis, or treatment.
+    </div>
+
+    <main class="main">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+      <span>© AI Movement Coach</span>
+      <a href="/docs">Developer API</a>
+    </footer>
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

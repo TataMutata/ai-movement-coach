@@ -1,0 +1,26 @@
+{
+  "movement_type": "walking_gait",
+  "frame_count": 120,
+  "duration_sec_est": 4.0,
+  "fps": 30.0,
+  "general": {
+    "visible_frame_fraction": {
+      "name": "visible_frame_fraction",
+      "value": 0.98,
+      "unit": "ratio",
+      "description": "Share of frames where pose landmarks were detected.",
+      "limitations": "Test fixture",
+      "confidence": 0.9
+    }
+  },
+  "specific": {
+    "gait_cadence_proxy_steps_per_min": {
+      "name": "gait_cadence_proxy_steps_per_min",
+      "value": 110.0,
+      "unit": "steps/min",
+      "description": "Cadence estimate from ankle oscillations and clip duration.",
+      "limitations": "Fixture only",
+      "confidence": 0.5
+    }
+  }
+}

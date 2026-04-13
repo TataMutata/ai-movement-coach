@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Progress — AI Movement Coach{% endblock %}
+{% block head_extra %}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Progress</h1>
+  <p class="page-lead">Session history and trends for your movement analyses.</p>
+</div>
+
+<div class="toolbar-row">
+  <form method="get" action="/progress" class="inline-form">
+    <label for="uid" class="sr-only">User ID</label>
+    <input type="number" name="user_id" id="uid" min="1" value="{{ user_id }}" class="input-inline" />
+    <button type="submit" class="btn btn-secondary btn-sm">Load</button>
+  </form>
+  <a href="/upload" class="btn btn-primary btn-sm">New upload</a>
+</div>
+
+{% if not user_exists %}
+<div class="empty-state card card-pad">
+  <p class="muted">No user with this ID. <a href="/upload">Upload a session</a> after creating a profile (API <code>POST /users</code> or use default user 1).</p>
+</div>
+{% elif not sessions %}
+<div class="empty-state card card-pad">
+  <h2 class="card-title">No sessions yet</h2>
+  <p class="muted">Upload your first video to see history and charts here.</p>
+  <a href="/upload" class="btn btn-primary mt-sm">Upload session</a>
+</div>
+{% else %}
+
+<section class="section-tight">
+  <h2 class="section-title">Recent sessions</h2>
+  <div class="session-cards">
+    {% for s in sessions %}
+    <a href="/results/{{ s.id }}" class="card session-card">
+      <div class="session-card-top">
+        <span class="badge badge-status status-{{ s.processing_status }}">{{ s.processing_status | replace('_', ' ') }}</span>
+        {% if s.overall_quality_score is not none %}
+        <span class="muted small">Q {{ (s.overall_quality_score * 100) | round | int }}%</span>
+        {% endif %}
+      </div>
+      <p class="session-card-title">{{ s.movement_type | replace('_', ' ') | title }}</p>
+      <p class="session-card-meta muted small">#{{ s.id }} · {{ s.created_at }}</p>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+{% if compare and compare.series and compare.series|length > 0 %}
+<section class="section-tight">
+  <h2 class="section-title">Comparison · {{ compare.movement_type | replace('_', ' ') | title }}</h2>
+  <p class="muted small mb-sm">{{ compare.narrative }}</p>
+  {% if compare.delta_summary_lines %}
+  <ul class="delta-list small muted mb-sm">
+    {% for line in compare.delta_summary_lines[:6] %}
+    <li>{{ line }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <div class="card card-pad">
+    <canvas id="chart-quality" height="100" aria-label="Quality over sessions"></canvas>
+  </div>
+  <div class="card card-pad mt-sm">
+    <canvas id="chart-visible" height="100" aria-label="Visible frame fraction over sessions"></canvas>
+  </div>
+</section>
+{% endif %}
+
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% if compare and compare.series and compare.series|length > 0 %}
+<script>
+  window.addEventListener("load", function () {
+    var series = {{ compare.series | tojson }};
+    var labels = series.map(function (s) {
+      return "#" + s.session_id;
+    });
+    var qs = series.map(function (s) {
+      return s.overall_quality_score != null ? s.overall_quality_score : null;
+    });
+    var vis = series.map(function (s) {
+      return s.metrics && s.metrics.visible_frame_fraction != null ? s.metrics.visible_frame_fraction : null;
+    });
+    var common = {
+      responsive: true,
+      plugins: {
+        legend: { labels: { color: "#94a3b8" } },
+      },
+      scales: {
+        x: { ticks: { color: "#64748b" }, grid: { color: "rgba(148,163,184,0.12)" } },
+        y: { min: 0, max: 1, ticks: { color: "#64748b" }, grid: { color: "rgba(148,163,184,0.12)" } },
+      },
+    };
+    new Chart(document.getElementById("chart-quality"), {
+      type: "line",
+      data: {
+        labels: labels,
+        datasets: [{ label: "Overall quality", data: qs, borderColor: "#38bdf8", tension: 0.25, fill: false }],
+      },
+      options: common,
+    });
+    new Chart(document.getElementById("chart-visible"), {
+      type: "line",
+      data: {
+        labels: labels,
+        datasets: [
+          { label: "Visible frame fraction", data: vis, borderColor: "#34d399", tension: 0.25, fill: false },
+        ],
+      },
+      options: common,
+    });
+  });
+</script>
+{% endif %}
+<script>
+  (function () {
+    var p = new URLSearchParams(location.search);
+    var uid = p.get("user_id") || localStorage.getItem("amc_user_id");
+    if (uid && !p.get("user_id")) {
+      var input = document.getElementById("uid");
+      if (input) input.value = uid;
+    }
+  })();
+</script>
+{% endblock %}

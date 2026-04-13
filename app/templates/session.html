@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block title %}Session {{ session.id }} — AI Movement Coach{% endblock %}
+{% block content %}
+{% if not session %}
+<div class="empty-state">
+  <h1 class="page-title">Session not found</h1>
+  <p class="muted">Check the link or return to <a href="/upload">upload</a>.</p>
+</div>
+{% else %}
+<div class="page-header">
+  <p class="eyebrow">Session #{{ session.id }}</p>
+  <h1 class="page-title">{{ session.movement_type | replace('_', ' ') | title }}</h1>
+  <p class="page-lead muted">User {{ session.user_id }} · {{ session.created_at }}</p>
+</div>
+
+<div class="session-toolbar">
+  <span class="badge badge-status status-{{ session.processing_status }}">{{ session.processing_status | replace('_', ' ') }}</span>
+  {% if quality and quality.overall_quality_score is not none %}
+  <span class="badge badge-quality">Quality {{ (quality.overall_quality_score * 100) | round | int }}%</span>
+  {% endif %}
+</div>
+
+{% if session.error_message %}
+<div class="alert alert-error">{{ session.error_message }}</div>
+{% endif %}
+
+<section class="grid-2 section-tight">
+  <div class="card card-pad">
+    <h2 class="card-title">Video</h2>
+    {% if session.video_path %}
+    <video class="video-preview" src="{{ session.video_path }}" controls playsinline></video>
+    {% else %}
+    <p class="muted empty-inline">No video attached.</p>
+    {% endif %}
+  </div>
+  <div class="card card-pad">
+    <h2 class="card-title">Pose preview</h2>
+    {% if session.preview_image_path %}
+    <img class="img-preview" src="{{ session.preview_image_path }}" alt="Annotated preview frame" />
+    {% else %}
+    <p class="muted empty-inline">Preview appears after successful pose tracking.</p>
+    {% endif %}
+    {% if session.annotated_video_path %}
+    <p class="mt-sm"><a href="{{ session.annotated_video_path }}" class="link">Short annotated clip</a></p>
+    {% endif %}
+  </div>
+</section>
+
+{% if quality %}
+<section class="card card-pad section-tight">
+  <h2 class="card-title">Quality & confidence</h2>
+  <ul class="warning-list">
+    {% for w in quality.warnings or [] %}
+    <li>{{ w | replace('_', ' ') }}</li>
+    {% else %}
+    <li class="muted">No specific warnings.</li>
+    {% endfor %}
+  </ul>
+  {% if quality.whether_analysis_should_proceed == false %}
+  <p class="alert alert-warn mt-sm">Analysis confidence is limited — consider re-recording with better framing and lighting.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if session.metrics %}
+<section class="section-tight">
+  <h2 class="section-title">Metrics</h2>
+  <div class="metrics-grid">
+    {% for section in ['general', 'specific'] %}
+      {% set block = session.metrics[section] if section in session.metrics else {} %}
+      {% for key, m in block.items() %}
+      <article class="card card-metric">
+        <p class="metric-name">{{ m.name | replace('_', ' ') }}</p>
+        <p class="metric-value">{{ m.value }}</p>
+        <p class="metric-unit muted">{{ m.unit }}{% if m.confidence is not none %} · conf {{ '%.2f'|format(m.confidence) }}{% endif %}</p>
+        <p class="metric-limit small muted">{{ m.limitations }}</p>
+      </article>
+      {% endfor %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if show_followup %}
+<section class="card card-pad section-tight" id="followup-section">
+  <h2 class="card-title">Follow-up</h2>
+  <p class="muted">Short answers help keep feedback conservative and relevant.</p>
+  <div id="followup-fields" class="form-grid"></div>
+  <button type="button" class="btn btn-secondary mt-sm" id="save-followup">Save answers</button>
+</section>
+{% endif %}
+
+<section class="card card-pad section-tight">
+  <h2 class="card-title">Generate AI report</h2>
+  <div class="inline-actions">
+    <select id="report-mode" class="select-inline">
+      <option value="coach" {% if session.mode == 'coach' or not session.mode %}selected{% endif %}>Coach mode</option>
+      <option value="research" {% if session.mode == 'research' %}selected{% endif %}>Research mode</option>
+    </select>
+    <button type="button" class="btn btn-primary" id="generate-btn">Generate report</button>
+  </div>
+  <p id="gen-status" class="muted mt-sm"></p>
+</section>
+
+{% if session.llm_report %}
+<section class="section-tight" id="report-section">
+  <h2 class="section-title">Report</h2>
+  {% if 'summary' in session.llm_report %}
+  <div class="card card-pad card-report">
+    <h3 class="card-title">Coach feedback</h3>
+    {% set r = session.llm_report %}
+    <p class="report-summary">{{ r.summary }}</p>
+    {% if r.get('top_coaching_cues') %}
+    <h4 class="report-h4">Coaching cues</h4>
+    <ul class="report-list">
+      {% for c in r.top_coaching_cues %}
+      <li>{{ c }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if r.get('likely_movement_observations') %}
+    <h4 class="report-h4">Observations</h4>
+    <ul class="report-list muted">
+      {% for o in r.likely_movement_observations %}
+      <li>{{ o }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if r.get('uncertainty_notes') %}
+    <h4 class="report-h4">Uncertainty</h4>
+    <ul class="report-list muted">
+      {% for u in r.uncertainty_notes %}
+      <li>{{ u }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% if 'session_summary' in session.llm_report %}
+  <div class="card card-pad card-report {% if 'summary' in session.llm_report %}mt-sm{% endif %}">
+    <h3 class="card-title">Research summary</h3>
+    {% set r2 = session.llm_report %}
+    <p class="report-summary">{{ r2.session_summary }}</p>
+    {% if r2.get('metric_interpretation') %}
+    <h4 class="report-h4">Metric interpretation</h4>
+    <ul class="report-list">
+      {% for x in r2.metric_interpretation %}
+      <li>{{ x }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if r2.get('quality_limitations') %}
+    <h4 class="report-h4">Quality limitations</h4>
+    <ul class="report-list muted">
+      {% for x in r2.quality_limitations %}
+      <li>{{ x }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if session %}
+<script>
+(function () {
+  var sid = {{ session.id }};
+  var status = {{ session.processing_status | tojson }};
+  var followups = {{ followups | tojson }};
+
+  if (followups && followups.length && status === "needs_followup") {
+    var box = document.getElementById("followup-fields");
+    if (box) {
+      followups.forEach(function (q) {
+        var p = document.createElement("p");
+        p.className = "field";
+        var lab = document.createElement("label");
+        lab.setAttribute("for", "fq_" + q.id);
+        lab.textContent = q.text || "";
+        var inp = document.createElement("input");
+        inp.type = "text";
+        inp.id = "fq_" + q.id;
+        inp.dataset.qid = q.id;
+        p.appendChild(lab);
+        p.appendChild(inp);
+        box.appendChild(p);
+      });
+      var btn = document.getElementById("save-followup");
+      if (btn) {
+        btn.onclick = function () {
+          var answers = {};
+          document.querySelectorAll("#followup-fields input").forEach(function (inp) {
+            answers[inp.dataset.qid] = inp.value;
+          });
+          fetch("/session/" + sid + "/followup", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ answers: answers }),
+          }).then(function () {
+            location.reload();
+          });
+        };
+      }
+    }
+  }
+
+  var genBtn = document.getElementById("generate-btn");
+  if (genBtn) {
+    genBtn.onclick = function () {
+      var el = document.getElementById("gen-status");
+      el.textContent = "Generating…";
+      var mode = document.getElementById("report-mode").value;
+      fetch("/session/" + sid + "/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: mode }),
+      })
+        .then(function (res) {
+          return res.text().then(function (t) {
+            return { ok: res.ok, t: t };
+          });
+        })
+        .then(function (x) {
+          if (!x.ok) {
+            el.textContent = x.t || "Error";
+            return;
+          }
+          location.reload();
+        });
+    };
+  }
+})();
+</script>
+{% endif %}
+{% endblock %}
